@@ -1,5 +1,7 @@
 # Advanced Django Cheat Sheet
 
+> **Last updated for Django 6.0** (latest stable as of 2026). Django 5.2 is the current LTS release (supported until April 2028).
+
 Be aware it's not an exhaustive list.
 If you have ideas, correction or recommendation do not hesitate.
 
@@ -75,12 +77,17 @@ If you have ideas, correction or recommendation do not hesitate.
 	- [Cross site request forgery (CSRF) protection](#cross-site-request-forgery-csrf-protection)
 	- [Enforcing SSL HTTPS](#enforcing-ssl-https)
 	- [ALLOWED_HOSTS](#allowed_hosts)
+	- [Content Security Policy (CSP)](#content-security-policy-csp)
+- [Template Partials (Django 6.0+)](#template-partials-django-60)
+- [Background Tasks (Django 6.0+)](#background-tasks-django-60)
 - [Further Reading](#further-eading)
 
 --------------------
 
 ## Preparing enviro­nnement  
 **[`^        back to top        ^`](#advanced-django-cheat-sheet)**
+
+> **Django 6.0 requires Python 3.12 or 3.13.** Django 5.2 (LTS) supports Python 3.10, 3.11, 3.12, and 3.13.
 
 - Create project folder and navigate to it.
 ```
@@ -100,9 +107,13 @@ source env_na­me­\bin­\ac­tivate
 ```
 deactivate
 ```
-- Install Django.
+- Install Django (latest stable).
 ```
-pip install django~=4.2.2
+pip install django~=6.0
+```
+- Or install the LTS release (Django 5.2, supported until April 2028).
+```
+pip install django~=5.2
 ```
 - Create requir­ements file.
 ```
@@ -1857,8 +1868,115 @@ Django's CSRF protection is turned on by default. You should always use the `{% 
 ### ALLOWED_HOSTS
 **[`^        back to top        ^`](#advanced-django-cheat-sheet)**
 
-[Django Documentation: ALLOWED_HOSTS](https://docs.djangoproject.com/en/4.0/ref/settings/#std:setting-ALLOWED_HOSTS)
+[Django Documentation: ALLOWED_HOSTS](https://docs.djangoproject.com/en/stable/ref/settings/#std:setting-ALLOWED_HOSTS)
 Use `ALLOWED_HOSTS` to only accept requests from trusted hosts.
+
+### Content Security Policy (CSP)
+**[`^        back to top        ^`](#advanced-django-cheat-sheet)**
+
+[Django Documentation: Content Security Policy](https://docs.djangoproject.com/en/stable/ref/middleware/#content-security-policy)
+
+Django 6.0 ships with native CSP support via `django.middleware.security.SecurityMiddleware`. Add the middleware and configure the `CSP` setting in `settings.py`:
+
+```python
+# config/settings.py
+
+MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    # ...
+]
+
+CSP = {
+    "default-src": ["'self'"],
+    "script-src": ["'self'", "https://cdn.jsdelivr.net"],
+    "style-src": ["'self'", "'unsafe-inline'"],
+    "img-src": ["'self'", "data:"],
+}
+```
+
+To start in report-only mode (reports violations without blocking), use `CONTENT_SECURITY_POLICY_REPORT_ONLY` instead of `CSP`. This is recommended before enforcing.
+
+## Template Partials (Django 6.0+)
+**[`^        back to top        ^`](#advanced-django-cheat-sheet)**
+
+[Django Documentation: Template Partials](https://docs.djangoproject.com/en/stable/ref/templates/builtins/#partialdef)
+
+Django 6.0 introduces `{% partialdef %}` and `{% partial %}` tags that let you define reusable named fragments inside a template file. This is particularly useful for HTMX-style partial page updates.
+
+Define a partial inside a template:
+```html
+{# templates/books/book_list.html #}
+{% load partials %}
+
+{% partialdef book_list_partial %}
+  <ul id="book-list">
+    {% for book in books %}
+      <li>{{ book.title }}</li>
+    {% endfor %}
+  </ul>
+{% endpartialdef %}
+```
+
+Render only the partial from a view (e.g. for an HTMX request):
+```python
+from django.template.response import TemplateResponse
+
+def book_list(request):
+    books = Book.objects.all()
+    template = "books/book_list.html"
+    if request.headers.get("HX-Request"):
+        template += "#book_list_partial"
+    return TemplateResponse(request, template, {"books": books})
+```
+
+Include a partial from another template:
+```html
+{% partial "books/book_list.html#book_list_partial" books=books %}
+```
+
+## Background Tasks (Django 6.0+)
+**[`^        back to top        ^`](#advanced-django-cheat-sheet)**
+
+[Django Documentation: Background Tasks](https://docs.djangoproject.com/en/stable/topics/tasks/)
+
+Django 6.0 ships an experimental built-in task framework so you can run code outside the request–response cycle without requiring Celery or a separate broker for simple use cases.
+
+Define a task with the `@task` decorator:
+```python
+# my_app/tasks.py
+from django.tasks import task
+from django.core.mail import send_mail
+
+@task
+def send_welcome_email(user_email):
+    send_mail(
+        subject="Welcome!",
+        message="Thanks for signing up.",
+        from_email="noreply@example.com",
+        recipient_list=[user_email],
+    )
+```
+
+Enqueue it from a view:
+```python
+from .tasks import send_welcome_email
+
+def signup_view(request):
+    # ... handle signup ...
+    send_welcome_email.enqueue(user.email)
+    return redirect("home")
+```
+
+Configure the task backend in `settings.py` (uses the database backend by default):
+```python
+TASKS = {
+    "default": {
+        "BACKEND": "django.tasks.backends.database.DatabaseTaskBackend",
+    }
+}
+```
+
+> **Note**: Django's tasks framework is deliberately minimal — it provides the API but not the worker process. For production you still need to run a worker (e.g. `python manage.py db_worker`) or use a third-party backend. For complex distributed workloads, Celery remains the recommended solution.
 
 ## Further Reading
 **[`^        back to top        ^`](#advanced-django-cheat-sheet)**
