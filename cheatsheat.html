@@ -1,0 +1,1372 @@
+<!DOCTYPE html>
+<html lang="en" x-data="{ sidebarOpen: false, search: '' }">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Django Cheat Sheet</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js -->
+    <script defer src="https://unpkg.com/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Prism.js for Code Highlighting -->
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet" />
+    <style>
+        [x-cloak] {
+            display: none !important;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        :root {
+            --django-green: #092e20;
+            --django-light: #44b78b;
+        }
+
+        .bg-django {
+            background-color: var(--django-green);
+        }
+
+        .text-django {
+            color: var(--django-green);
+        }
+
+        .border-django {
+            border-color: var(--django-green);
+        }
+
+        /* Prevent content from being hidden under sticky header */
+        section {
+            scroll-margin-top: 5rem;
+        }
+
+        pre[class*="language-"] {
+            margin: 0 !important;
+            border-radius: 0 0 0.5rem 0.5rem !important;
+            font-size: 0.85rem !important;
+        }
+
+        .sidebar-link {
+            @apply flex items-center px-3 py-2 text-sm font-medium rounded-md transition-colors;
+        }
+
+        .active-link {
+            @apply bg-green-50 text-django;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-50 text-slate-900 font-sans">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-django text-white sticky top-0 z-50 shadow-md">
+        <div class="max-w-8xl mx-auto px-4 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-4">
+                <button @click="sidebarOpen = !sidebarOpen" class="lg:hidden text-2xl hover:text-green-400 transition">
+                    <i class="fa-solid fa-bars"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <div class="bg-white p-1 rounded shadow-sm">
+                        <svg class="w-6 h-6 text-django" fill="currentColor" viewBox="0 0 24 24">
+                            <path
+                                d="M11.5 2L10.2 7H13.8L12.5 2H11.5M7 9V11H17V9H7M2 12V22H11V18H13V22H22V12H2M17 15.5C17 14.7 16.3 14 15.5 14C14.7 14 14 14.7 14 15.5C14 16.3 14.7 17 15.5 17C16.3 17 17 16.3 17 15.5Z" />
+                        </svg>
+                    </div>
+                    <h1 class="text-xl font-bold hidden sm:block">Advanced Django <span
+                            class="font-light opacity-75 text-sm uppercase tracking-widest ml-2">Cheat Sheet</span></h1>
+                </div>
+            </div>
+
+            <div class="relative w-full max-w-md ml-4">
+                <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                    <i class="fa-solid fa-magnifying-glass text-xs"></i>
+                </span>
+                <input type="text" x-model="search" placeholder="Search commands, patterns, queries..."
+                    class="block w-full pl-9 pr-3 py-2 border border-transparent rounded-lg leading-5 bg-white/10 text-white placeholder-white/50 focus:outline-none focus:bg-white focus:ring-2 focus:ring-green-500 focus:text-slate-900 transition-all sm:text-sm">
+            </div>
+        </div>
+    </header>
+
+    <div class="max-w-8xl mx-auto flex">
+
+        <!-- Sidebar Navigation -->
+        <aside :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+            class="fixed inset-y-0 left-0 z-40 w-72 bg-white border-r border-slate-200 transform lg:translate-x-0 lg:static transition-transform duration-300 ease-in-out">
+            <nav class="h-[calc(100vh-4rem)] overflow-y-auto p-4 space-y-1">
+                <div class="py-2">
+                    <h3 class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Getting Started
+                    </h3>
+                    <a href="#preparing-environnement"
+                        class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-terminal w-5"></i> Preparing Env</a>
+                    <a href="#creating-a-django-project"
+                        class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-folder-plus w-5"></i> Create Project</a>
+                    <a href="#creating-a-django-app"
+                        class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-cube w-5"></i> Create App</a>
+                </div>
+
+                <div class="py-2">
+                    <h3 class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">User & Auth</h3>
+                    <a href="#custom-user" class="sidebar-link text-orange-600 font-bold hover:bg-orange-50"><i
+                            class="fa-solid fa-user-gear w-5"></i> Custom User</a>
+                    <a href="#authentication" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-lock w-5"></i> Authentication</a>
+                    <a href="#custom-permissions"
+                        class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-user-shield w-5"></i> Custom Permissions</a>
+                </div>
+
+                <div class="py-2">
+                    <h3 class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Data Layer</h3>
+                    <a href="#migration" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-database w-5"></i> Migration</a>
+                    <a href="#models" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-table w-5"></i> Models</a>
+                    <a href="#model-managers" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-sitemap w-5"></i> Model Managers</a>
+                    <a href="#queries-and-queryset"
+                        class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-magnifying-glass-chart w-5"></i> QuerySets</a>
+                    <a href="#django-signals" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-bolt w-5"></i> Signals</a>
+                </div>
+
+                <div class="py-2">
+                    <h3 class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Business Logic
+                    </h3>
+                    <a href="#view" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-eye w-5"></i> Views (FBV/CBV)</a>
+                    <a href="#routing" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-route w-5"></i> Routing</a>
+                    <a href="#middleware" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-layer-group w-5"></i> Middleware</a>
+                    <a href="#form-and-form-validation"
+                        class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-wpforms w-5"></i> Forms</a>
+                    <a href="#template" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-code w-5"></i> Templates</a>
+                </div>
+
+                <div class="py-2">
+                    <h3 class="px-3 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-2">Systems</h3>
+                    <a href="#sending-email" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-envelope w-5"></i> Sending Email</a>
+                    <a href="#performance" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-gauge-high w-5"></i> Performance</a>
+                    <a href="#security" class="sidebar-link text-slate-600 hover:bg-slate-50 hover:text-django"><i
+                            class="fa-solid fa-shield-halved w-5"></i> Security</a>
+                </div>
+            </nav>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 min-w-0 bg-white lg:px-12 px-6 py-10 overflow-y-auto h-[calc(100vh-4rem)]">
+
+            <div id="top"
+                class="mb-10 p-6 bg-green-50 border border-green-100 rounded-2xl flex flex-col md:flex-row items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-black text-django">Advanced Django Cheat Sheet</h2>
+                    <p class="text-green-800 text-sm italic">Not an exhaustive list. Contributions and recommendations
+                        are welcome.</p>
+                </div>
+                <div class="flex gap-2">
+                    <span class="px-3 py-1 bg-django text-white rounded-full text-xs font-bold">Django 4.2.2+</span>
+                    <span class="px-3 py-1 bg-white text-django border border-django rounded-full text-xs font-bold">LTS
+                        Ready</span>
+                </div>
+            </div>
+
+            <div class="space-y-24 pb-20">
+
+                <!-- Preparing Environment -->
+                <section id="preparing-environnement"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">01</span> Preparing Environment
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter"><i
+                                class="fa-solid fa-chevron-up mr-1"></i> Back to Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+                        <div class="code-card rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                            <div class="bg-slate-50 px-4 py-2 border-b flex justify-between items-center">
+                                <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Project
+                                    Init</span>
+                                <button onclick="copyCode(this)" class="text-slate-400 hover:text-django"><i
+                                        class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <pre class="language-bash"><code>mkdir project_name && cd $_</code></pre>
+                        </div>
+                        <div class="code-card rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                            <div class="bg-slate-50 px-4 py-2 border-b flex justify-between items-center">
+                                <span class="text-xs font-bold text-slate-500 uppercase tracking-widest">Virtual
+                                    Environment</span>
+                                <button onclick="copyCode(this)" class="text-slate-400 hover:text-django"><i
+                                        class="fa-solid fa-copy"></i></button>
+                            </div>
+                            <pre class="language-bash"><code>python -m venv env_name</code></pre>
+                        </div>
+                    </div>
+
+                    <div class="bg-slate-900 rounded-xl overflow-hidden shadow-lg p-1 mb-6">
+                        <div class="bg-slate-800 px-4 py-2 flex justify-between items-center rounded-t-lg">
+                            <span class="text-xs font-bold text-slate-400">Installation Workflow</span>
+                        </div>
+                        <pre class="language-bash"><code># Activate (Windows: Scripts\activate)
+source env_name/bin/activate
+
+# Install Django
+pip install django~=4.2.2
+
+# Manage Requirements
+pip freeze > requirements.txt
+pip install -r requirements.txt
+
+# Deactivate
+deactivate</code></pre>
+                    </div>
+                </section>
+
+                <!-- Creating Project/App -->
+                <section id="creating-a-django-project"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">02</span> Project & App Structure
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter"><i
+                                class="fa-solid fa-chevron-up mr-1"></i> Back to Top</a>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                            <div class="bg-slate-50 px-4 py-3 border-b">
+                                <h4 class="text-sm font-bold text-slate-700">Start Project & Server</h4>
+                            </div>
+                            <pre class="language-bash"><code># Create project with 'config' folder in current dir
+django-admin startproject config .
+
+# Run dev server
+python manage.py runserver</code></pre>
+                        </div>
+
+                        <div id="creating-a-django-app"
+                            class="rounded-xl border border-slate-200 overflow-hidden shadow-sm">
+                            <div class="bg-slate-50 px-4 py-3 border-b">
+                                <h4 class="text-sm font-bold text-slate-700">Create & Register App</h4>
+                            </div>
+                            <pre class="language-bash"><code># 1. Create directory structure
+python manage.py startapp my_app
+
+# 2. Add to config/settings.py
+INSTALLED_APPS = [
+ 'my_app',
+ ...
+]
+
+# 3. Include URLs in config/urls.py
+urlpatterns = [
+ path('admin/', admin.site.urls),
+ path('my_app/', include('my_app.urls')),
+]</code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Custom User -->
+                <section id="custom-user" x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())"
+                    class="bg-orange-50/30 p-8 rounded-3xl border border-orange-100 relative">
+                    <div class="absolute top-0 right-0 p-4 opacity-10 text-6xl text-orange-600"><i
+                            class="fa-solid fa-id-card"></i></div>
+                    <div class="flex items-center justify-between border-b border-orange-200 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight text-orange-900">Custom User Management</h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-orange-400 hover:text-orange-600 transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <p
+                        class="text-sm text-orange-800 mb-6 bg-orange-100 px-4 py-3 rounded-lg border-l-4 border-orange-400">
+                        <i class="fa-solid fa-triangle-exclamation mr-2"></i> **Crucial:** Always start a project with a
+                        custom user model to avoid massive database migrations later.
+                    </p>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                        <div id="custom-user-model" class="space-y-4">
+                            <h4 class="text-xs font-black text-orange-700 uppercase tracking-widest">1. Define Custom
+                                Model</h4>
+                            <div class="rounded-xl border border-orange-200 overflow-hidden shadow-md">
+                                <div
+                                    class="bg-white px-4 py-2 border-b text-xs font-mono font-bold text-orange-600 italic">
+                                    accounts/models.py</div>
+                                <pre class="language-python"><code>from django.contrib.auth.models import AbstractUser
+from django.db import models
+
+class CustomUser(AbstractUser):
+    pass</code></pre>
+                            </div>
+                            <div class="bg-white p-4 rounded-xl border border-orange-200 text-sm text-orange-900">
+                                <h5 class="font-bold mb-1">Update settings.py</h5>
+                                <code class="bg-orange-100 px-2 rounded">AUTH_USER_MODEL = "accounts.CustomUser"</code>
+                            </div>
+                        </div>
+
+                        <div id="custom-user-forms" class="space-y-4">
+                            <h4 class="text-xs font-black text-orange-700 uppercase tracking-widest">2. Custom User
+                                Forms</h4>
+                            <div class="rounded-xl border border-orange-200 overflow-hidden shadow-md">
+                                <div
+                                    class="bg-white px-4 py-2 border-b text-xs font-mono font-bold text-orange-600 italic">
+                                    accounts/forms.py</div>
+                                <pre class="language-python"><code>from django.contrib.auth import get_user_model
+from django.contrib.auth.forms import UserCreationForm, UserChangeForm
+
+class CustomUserCreationForm(UserCreationForm):
+    class Meta:
+        model = get_user_model()
+        fields = ("email", "username")
+
+class CustomUserChangeForm(UserChangeForm):
+    class Meta:
+        model = get_user_model()
+        fields = ("email", "username")</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="custom-user-admin" class="space-y-4 xl:col-span-2">
+                            <h4 class="text-xs font-black text-orange-700 uppercase tracking-widest">3. Admin
+                                Registration</h4>
+                            <div class="rounded-xl border border-orange-200 overflow-hidden shadow-md">
+                                <div
+                                    class="bg-white px-4 py-2 border-b text-xs font-mono font-bold text-orange-600 italic">
+                                    accounts/admin.py</div>
+                                <pre class="language-python"><code>from django.contrib import admin
+from django.contrib.auth import get_user_model
+from django.contrib.auth.admin import UserAdmin
+from .forms import CustomUserCreationForm, CustomUserChangeForm
+
+CustomUser = get_user_model()
+
+class CustomUserAdmin(UserAdmin):
+    add_form = CustomUserCreationForm
+    form = CustomUserChangeForm
+    model = CustomUser
+    list_display = ["email", "username", "is_superuser"]
+
+admin.site.register(CustomUser, CustomUserAdmin)</code></pre>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="superuser" class="mt-8 pt-8 border-t border-orange-200">
+                        <div
+                            class="inline-flex items-center gap-3 bg-white px-4 py-2 rounded-full border border-orange-200 shadow-sm">
+                            <span class="text-xs font-black text-orange-600 uppercase">Superuser command:</span>
+                            <code class="text-sm font-bold font-mono">python manage.py createsuperuser</code>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Migration -->
+                <section id="migration" x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">03</span> Migration Management
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div id="makemigration-and-migrate"
+                            class="p-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <h4 class="text-lg font-bold mb-4"><i
+                                    class="fa-solid fa-code-commit mr-2 text-django"></i>makemigrations vs migrate</h4>
+                            <div class="space-y-4">
+                                <div class="space-y-1">
+                                    <p class="text-sm font-bold text-slate-700 underline">makemigrations</p>
+                                    <p class="text-xs text-slate-500">Generates migration files based on detected model
+                                        changes.</p>
+                                    <code
+                                        class="block bg-slate-100 p-2 rounded text-xs">python manage.py makemigrations</code>
+                                </div>
+                                <div class="space-y-1">
+                                    <p class="text-sm font-bold text-slate-700 underline">migrate</p>
+                                    <p class="text-xs text-slate-500">Applies migration files to the database schema.
+                                    </p>
+                                    <code class="block bg-slate-100 p-2 rounded text-xs">python manage.py migrate</code>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="fake-initial-migration"
+                            class="p-6 rounded-2xl border border-slate-200 bg-white shadow-sm">
+                            <h4 class="text-lg font-bold mb-4"><i class="fa-solid fa-ghost mr-2 text-blue-500"></i>Fake
+                                Initial Migration</h4>
+                            <p class="text-sm text-slate-600 mb-4 italic">Synchronizes the state without performing
+                                database modifications.</p>
+                            <code
+                                class="block bg-slate-900 text-white p-3 rounded-lg text-sm font-mono mb-4">python manage.py migrate --fake-initial</code>
+                            <p class="text-[11px] text-red-500 font-bold uppercase leading-tight">
+                                <i class="fa-solid fa-circle-exclamation mr-1"></i> Warning: Assumes existing DB schema
+                                exactly matches what the initial migration would have created.
+                            </p>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Models -->
+                <section id="models" x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">04</span> Advanced Models
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-8">
+                        <!-- Sidebar with rules -->
+                        <div class="lg:col-span-1 space-y-8">
+                            <div id="model-style-ordering" class="bg-slate-50 p-5 rounded-2xl border border-slate-200">
+                                <h4 class="text-xs font-black uppercase text-slate-500 tracking-widest mb-4">Style
+                                    Ordering</h4>
+                                <ol class="text-xs space-y-2 text-slate-700 font-medium">
+                                    <li class="flex gap-2"><span class="text-django">1.</span> Choices</li>
+                                    <li class="flex gap-2"><span class="text-django">2.</span> Database fields</li>
+                                    <li class="flex gap-2"><span class="text-django">3.</span> Custom Managers</li>
+                                    <li class="flex gap-2"><span class="text-django">4.</span> Meta class</li>
+                                    <li class="flex gap-2"><span class="text-django">5.</span> __str__()</li>
+                                    <li class="flex gap-2"><span class="text-django">6.</span> save()</li>
+                                    <li class="flex gap-2"><span class="text-django">7.</span> get_absolute_url()</li>
+                                </ol>
+                            </div>
+
+                            <div id="blank-and-null-fields" class="bg-blue-50 p-5 rounded-2xl border border-blue-100">
+                                <h4 class="text-xs font-black uppercase text-blue-600 tracking-widest mb-4">Blank vs
+                                    Null</h4>
+                                <div class="space-y-4 text-xs text-blue-900">
+                                    <p><strong>Null:</strong> DB level. Defines if column accepts NULL.</p>
+                                    <p><strong>Blank:</strong> Validation level. Used in <code>is_valid()</code>.</p>
+                                    <p
+                                        class="italic text-[10px] bg-white p-2 rounded border border-blue-200 text-blue-700">
+                                        Avoid null=True on CharField/TextField. Django convention uses empty string "".
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Main Model Example -->
+                        <div class="lg:col-span-3 space-y-6">
+                            <div class="rounded-xl border border-slate-200 overflow-hidden shadow-lg">
+                                <div class="bg-slate-800 px-4 py-2 border-b flex justify-between items-center">
+                                    <span class="text-xs font-bold text-slate-300">Complete Model Implementation</span>
+                                    <div class="flex gap-1">
+                                        <div class="w-2 h-2 rounded-full bg-red-400"></div>
+                                        <div class="w-2 h-2 rounded-full bg-yellow-400"></div>
+                                        <div class="w-2 h-2 rounded-full bg-green-400"></div>
+                                    </div>
+                                </div>
+                                <pre class="language-python"><code>from django.db import models
+from django.urls import reverse
+
+class Book(models.Model):
+    # Choices
+    BOOK_CATEGORY = (
+        ("FICTION", "A fiction book"),
+        ("NON_FICTION", "A non-fiction book")
+    )
+    
+    # Database Fields
+    title = models.CharField(max_length=100)
+    book_type = models.CharField(
+        choices=BOOK_CATEGORY,
+        max_length=100,
+        verbose_name="type of book",
+    )
+
+    # Meta
+    class Meta:
+        indexes = [models.Index(fields=["title"])]
+        ordering = ["-title"]
+        verbose_name = "book"
+        verbose_name_plural = "books"
+
+    # Methods
+    def __str__(self):
+        return self.title
+        
+    def get_absolute_url(self):
+        return reverse("book_detail", args=[str(self.id)])</code></pre>
+                            </div>
+
+                            <div id="uniqueconstraint" class="p-6 bg-slate-900 text-slate-300 rounded-2xl shadow-xl">
+                                <h4 class="text-lg font-bold text-white mb-2 underline decoration-django">
+                                    UniqueConstraint</h4>
+                                <p class="text-xs mb-4 opacity-75">Enforce uniqueness on combinations of fields.</p>
+                                <pre class="language-python"><code>class Booking(models.Model):
+    room = models.ForeignKey(Room, on_delete=models.CASCADE)
+    date = models.DateField()
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['room', 'date'], name='unique_booking')
+        ]</code></pre>
+                            </div>
+
+                            <div id="models-further-reading" class="flex gap-4">
+                                <a href="https://learndjango.com/tutorials/django-best-practices-models" target="_blank"
+                                    class="flex-1 p-3 text-center border rounded-xl hover:bg-slate-50 transition text-xs font-bold text-slate-500">LearnDjango:
+                                    Best Practices</a>
+                                <a href="https://simpleisbetterthancomplex.com/tips/2018/02/10/django-tip-22-designing-better-models.html"
+                                    target="_blank"
+                                    class="flex-1 p-3 text-center border rounded-xl hover:bg-slate-50 transition text-xs font-bold text-slate-500">Simple
+                                    is Better: Designing Models</a>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Model Managers -->
+                <section id="model-managers"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">05</span> Model Managers
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div id="giving-a-custom-name-to-the-default-manager" class="space-y-4">
+                            <h4 class="font-bold text-django">Custom Name Default Manager</h4>
+                            <div class="rounded-xl border overflow-hidden">
+                                <pre class="language-python"><code>class Author(models.Model):
+    authors = models.Manager() # Named manager
+
+# Usage: Author.authors.filter(...)</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="creating-custom-managers" class="space-y-4">
+                            <h4 class="font-bold text-django">Custom Manager logic</h4>
+                            <div class="rounded-xl border overflow-hidden">
+                                <pre class="language-python"><code>class PollManager(models.Manager):
+    def with_counts(self):
+        return self.annotate(
+            num_responses=Coalesce(models.Count("response"), 0)
+        )
+
+class OpinionPoll(models.Model):
+    objects = PollManager()</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="modifying-a-managers-initial-queryset" class="md:col-span-2 space-y-4">
+                            <h4 class="font-bold text-django">Filtering Initial QuerySet</h4>
+                            <div class="rounded-xl border overflow-hidden">
+                                <pre class="language-python"><code>class DahlBookManager(models.Manager):
+    def get_queryset(self):
+        return super().get_queryset().filter(author="Roald Dahl")
+
+class Book(models.Model):
+    objects = models.Manager() # All books
+    dahl_objects = DahlBookManager() # Only Dahl</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Admin -->
+                <section id="model-registration-in-admin"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">06</span> Admin Customization
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="p-6 rounded-2xl bg-white border border-slate-200">
+                            <h4 class="font-bold mb-4">Basic Customization</h4>
+                            <pre class="language-python"><code>class BookAdmin(admin.ModelAdmin):
+    list_display = ('title', 'author', 'publication_date')
+    search_fields = ['name']
+    list_filter = ('is_active',)
+
+admin.site.register(Book, BookAdmin)</code></pre>
+                        </div>
+                        <div class="p-6 rounded-2xl bg-white border border-slate-200">
+                            <h4 class="font-bold mb-4">Inline Formsets</h4>
+                            <pre class="language-python"><code>class OrderItemInline(admin.TabularInline):
+    model = OrderItem
+    extra = 1
+
+class OrderAdmin(admin.ModelAdmin):
+    inlines = [OrderItemInline]
+
+admin.site.register(Order, OrderAdmin)</code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Signals -->
+                <section id="django-signals"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">07</span> Django Signals
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                        <div id="pre_save" class="p-6 rounded-xl border border-slate-200 bg-white">
+                            <h4
+                                class="font-bold text-sm mb-3 uppercase tracking-widest text-slate-500 underline decoration-django">
+                                pre_save</h4>
+                            <p class="text-xs text-slate-500 mb-4">Execute code *prior* to database write.</p>
+                            <pre class="language-python"><code>@receiver(pre_save, sender=Order)
+def validate(sender, instance, **kwargs):
+    # Logic before saving
+    pass</code></pre>
+                        </div>
+                        <div id="post_save" class="p-6 rounded-xl border border-slate-200 bg-white">
+                            <h4
+                                class="font-bold text-sm mb-3 uppercase tracking-widest text-slate-500 underline decoration-django">
+                                post_save</h4>
+                            <p class="text-xs text-slate-500 mb-4">Execute code *after* database write.</p>
+                            <pre class="language-python"><code>@receiver(post_save, sender=Order)
+def notify(sender, instance, **kwargs):
+    # Logic after saving
+    pass</code></pre>
+                        </div>
+                        <div id="m2m_changed" class="p-6 rounded-xl border border-slate-200 bg-white">
+                            <h4
+                                class="font-bold text-sm mb-3 uppercase tracking-widest text-slate-500 underline decoration-django">
+                                m2m_changed</h4>
+                            <p class="text-xs text-slate-500 mb-4">React to ManyToMany field updates.</p>
+                            <pre class="language-python"><code>@receiver(m2m_changed, sender=Course.students.through)
+def update(sender, instance, **kwargs):
+    # React to relation change
+    pass</code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Queries -->
+                <section id="queries-and-queryset"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">08</span> Queries & QuerySets
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="space-y-8">
+                        <div id="using-q-objects-for-complex-queries"
+                            class="rounded-xl border border-slate-200 overflow-hidden">
+                            <div class="bg-slate-50 px-4 py-3 border-b flex justify-between items-center">
+                                <h4 class="text-sm font-bold">Complex Lookups with Q Objects</h4>
+                                <span class="text-[10px] bg-django text-white px-2 py-0.5 rounded">AND/OR Logic</span>
+                            </div>
+                            <pre class="language-python"><code>from django.db.models import Q
+
+# OR logic
+Inventory.objects.filter(Q(name__icontains="bot") | Q(title__icontains="vac"))
+
+# AND logic with dates
+Inventory.objects.filter(
+    Q(quantity__lt=10) & 
+    Q(next_shipping__gt=datetime.date.today())
+)</code></pre>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div id="aggregation" class="space-y-3">
+                                <h4 class="font-bold">Aggregation</h4>
+                                <div class="rounded-xl border overflow-hidden shadow-sm">
+                                    <pre class="language-python"><code>from django.db.models import Sum
+# Aggregate in view
+data = Movies.objects.aggregate(
+    total=Sum('ratings_count')
+)
+# Access in template
+# {{ data.total }}</code></pre>
+                                </div>
+                            </div>
+                            <div id="latest-element-in-queryset" class="space-y-3">
+                                <h4 class="font-bold">Latest Elements</h4>
+                                <div class="rounded-xl border overflow-hidden shadow-sm">
+                                    <pre class="language-python"><code># Single field
+Entry.objects.latest("pub_date")
+
+# Multiple fields (descending expire_date)
+Entry.objects.latest("pub_date", "-expire_date")</code></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="union-of-querysets" class="p-6 bg-slate-50 rounded-2xl border border-slate-200">
+                            <h4 class="font-bold mb-4">Union of QuerySets</h4>
+                            <pre class="language-python"><code># Combine results (Must have same Select columns)
+qs1 = Author.objects.values_list("name")
+qs2 = Entry.objects.values_list("headline")
+combined = qs1.union(qs2).order_by("name")</code></pre>
+                        </div>
+
+                        <div id="performing-raw-sql-queries" class="p-6 bg-red-50 rounded-2xl border border-red-100">
+                            <h4 class="font-bold text-red-900 mb-2"><i class="fa-solid fa-skull-crossbones mr-2"></i>Raw
+                                SQL Queries</h4>
+                            <pre class="language-python"><code># USE WITH EXTREME CAUTION (SQL Injection risk)
+Project.objects.raw('SELECT id, title FROM myapp_project')</code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Views -->
+                <section id="view" x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">09</span> Views & Redirection
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                        <div id="function-based-views-fbvs" class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h4 class="font-bold text-django">Function-Based Views (FBV)</h4>
+                                <span
+                                    class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Procedural</span>
+                            </div>
+                            <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-lg border italic">Pattern
+                                Recommendation: Use <code>TemplateResponse</code> over <code>render</code> for better
+                                testing and middleware interaction.</p>
+                            <div class="rounded-xl border overflow-hidden shadow-sm">
+                                <pre class="language-python"><code>from django.template.response import TemplateResponse
+from django.shortcuts import get_object_or_404, redirect
+
+def task_detail_view(request, pk):
+    task = get_object_or_404(Task, pk=pk)
+    return TemplateResponse(request, 'detail.html', {'task': task})
+
+def task_update_view(request, pk):
+    task = get_object_or_404(Task, pk=pk)
+    if request.method == 'POST':
+        form = TaskForm(instance=task, data=request.POST)
+        if form.is_valid():
+            form.save()
+            return redirect('task_detail', pk=task.pk)
+    return TemplateResponse(request, 'edit.html', {
+        'form': TaskForm(instance=task)
+    })</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="class-based-views-cbvs" class="space-y-4">
+                            <div class="flex items-center justify-between">
+                                <h4 class="font-bold text-django">Class-Based Views (CBV)</h4>
+                                <span
+                                    class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Declarative</span>
+                            </div>
+                            <p class="text-xs text-slate-500 bg-slate-50 p-3 rounded-lg border italic">Pattern
+                                Recommendation: Use for boilerplate CRUD logic.</p>
+                            <div class="rounded-xl border overflow-hidden shadow-sm">
+                                <pre class="language-python"><code>from django.views.generic import ListView, DetailView
+from django.views.generic.edit import CreateView, UpdateView, DeleteView
+from django.urls import reverse_lazy
+
+class TaskListView(ListView):
+    model = Task
+    template_name = "task_list.html"
+
+class TaskDeleteView(DeleteView):
+    model = Task
+    success_url = reverse_lazy("task_list")</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="redirect-from-view" class="xl:col-span-2 p-6 border-2 border-dashed rounded-2xl">
+                            <h4 class="font-bold mb-4">Common Redirect Patterns</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-white p-4 border rounded-xl shadow-sm text-xs space-y-2">
+                                    <p class="font-bold">Redirect by Object</p>
+                                    <code class="block text-django">return redirect(obj)</code>
+                                </div>
+                                <div class="bg-white p-4 border rounded-xl shadow-sm text-xs space-y-2">
+                                    <p class="font-bold">Redirect by View Name</p>
+                                    <code class="block text-django">return redirect("view", pk=1)</code>
+                                </div>
+                                <div class="bg-white p-4 border rounded-xl shadow-sm text-xs space-y-2">
+                                    <p class="font-bold">Permanent Redirect</p>
+                                    <code class="block text-django">return redirect(url, permanent=True)</code>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Routing -->
+                <section id="routing" x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">10</span> Routing (URLs)
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="rounded-xl border border-slate-200 overflow-hidden">
+                            <pre class="language-python"><code>from django.urls import include, path, re_path
+from django.conf import settings
+from django.conf.urls.static import static
+
+urlpatterns = [
+    # 1. Simple Path
+    path("bio/&lt;username&gt;/", views.bio, name="bio"),
+    
+    # 2. Path with Converters (int, slug, str, path, uuid)
+    path("articles/&lt;slug:title&gt;/&lt;int:section&gt;/", views.section),
+    
+    # 3. Regex Path
+    re_path(r"^bio/(?P&lt;username&gt;\w+)/$", views.bio, name="bio"),
+    
+    # 4. App Inclusion
+    path("blog/", include("blog.urls")),
+] + static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)</code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Authentication Detail -->
+                <section id="authentication"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">11</span> Authentication Views
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                        <div id="authentication-views-and-urls" class="space-y-4">
+                            <h4 class="font-bold">Django Built-in Auth URLs</h4>
+                            <div class="bg-slate-50 p-4 border rounded-xl">
+                                <ul class="text-xs font-mono space-y-2">
+                                    <li>accounts/login/ <span class="text-slate-400">[name='login']</span></li>
+                                    <li>accounts/logout/ <span class="text-slate-400">[name='logout']</span></li>
+                                    <li>accounts/password_change/ <span
+                                            class="text-slate-400">[name='password_change']</span></li>
+                                    <li>accounts/password_reset/ <span
+                                            class="text-slate-400">[name='password_reset']</span></li>
+                                </ul>
+                            </div>
+                            <div class="rounded-xl border overflow-hidden">
+                                <pre class="language-python"><code># config/settings.py
+LOGIN_REDIRECT_URL = "home"
+LOGOUT_REDIRECT_URL = "home"</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="signup" class="space-y-4">
+                            <h4 class="font-bold">Manual Signup View</h4>
+                            <div class="rounded-xl border overflow-hidden shadow-sm">
+                                <pre class="language-python"><code>class SignUpView(generic.CreateView):
+    form_class = UserCreationForm
+    success_url = reverse_lazy("login")
+    template_name = "registration/signup.html"</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="password-reset" class="xl:col-span-2 p-6 bg-slate-900 rounded-2xl text-white">
+                            <h4 class="text-lg font-bold mb-4 text-green-400">Email Backends (Development)</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                <div class="space-y-2">
+                                    <p class="text-xs font-bold uppercase tracking-widest opacity-50">Console Backend
+                                    </p>
+                                    <code
+                                        class="block bg-white/10 p-3 rounded text-xs">EMAIL_BACKEND = 'django.core.mail.backends.console.EmailBackend'</code>
+                                </div>
+                                <div class="space-y-2">
+                                    <p class="text-xs font-bold uppercase tracking-widest opacity-50">File Backend</p>
+                                    <code class="block bg-white/10 p-3 rounded text-xs">EMAIL_BACKEND = 'django.core.mail.backends.filebased.EmailBackend'
+EMAIL_FILE_PATH = '/tmp/app-messages'</code>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Permissions -->
+                <section id="custom-permissions"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">12</span> Permissions
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="space-y-8">
+                        <div class="rounded-xl border overflow-hidden">
+                            <div class="bg-slate-50 px-4 py-2 border-b text-xs font-bold">1. Define in Model Meta</div>
+                            <pre class="language-python"><code>class Task(models.Model):
+    ...
+    class Meta:
+        permissions = [("set_task_status", "Can change task status")]</code></pre>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                            <div class="space-y-4">
+                                <h4 class="font-bold">2. Enforce in FBV</h4>
+                                <pre class="language-python"><code>@permission_required("book.view_book")
+def book_list_view(request):
+    return HttpResponse()</code></pre>
+                            </div>
+                            <div class="space-y-4">
+                                <h4 class="font-bold">3. Enforce in CBV</h4>
+                                <pre class="language-python"><code>class BookListView(PermissionRequiredMixin, ListView):
+    permission_required = "book.view_book"
+    # Or an iterable: ("book.view", "book.add")</code></pre>
+                            </div>
+                        </div>
+
+                        <div class="p-4 bg-slate-50 rounded-xl border flex items-center gap-4">
+                            <h4 class="text-sm font-bold shrink-0">4. Template Check:</h4>
+                            <code
+                                class="bg-white px-3 py-1 border rounded text-django">{% if perms.blog.view_post %} ... {% endif %}</code>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Middleware -->
+                <section id="middleware" x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">13</span> Middleware
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div id="custom-middleware" class="space-y-4">
+                            <h4 class="font-bold">Custom Middleware Structure</h4>
+                            <div class="rounded-xl border overflow-hidden">
+                                <pre class="language-python"><code>class CustomMiddleware:
+    def __init__(self, get_response):
+        self.get_response = get_response
+
+    def __call__(self, request):
+        # 1. Logic BEFORE response
+        response = self.get_response(request)
+        # 2. Logic AFTER response
+        return response</code></pre>
+                            </div>
+                        </div>
+                        <div class="space-y-6">
+                            <div class="p-6 bg-slate-50 border rounded-2xl">
+                                <h4 class="font-bold mb-2">Registration</h4>
+                                <code
+                                    class="block bg-white border p-3 rounded text-xs mb-4 text-django">'my_app.middleware.custom_middleware.CustomMiddleware',</code>
+                                <div class="space-y-3">
+                                    <h5 class="text-xs font-black uppercase text-slate-400">Ordering Rules</h5>
+                                    <p class="text-xs text-slate-600 font-medium">Request phase: <span
+                                            class="text-django">Top to Bottom</span></p>
+                                    <p class="text-xs text-slate-600 font-medium">Response phase: <span
+                                            class="text-django">Bottom to Top</span></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Forms -->
+                <section id="form-and-form-validation"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">14</span> Forms & Validation
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div id="form" class="space-y-4">
+                            <h4 class="font-bold">ModelForm Implementation</h4>
+                            <div class="rounded-xl border overflow-hidden">
+                                <pre class="language-python"><code>class ArticleForm(ModelForm):
+     class Meta:
+         model = Article
+         fields = '__all__' # Or list: ['title', 'body']
+         exclude = ['slug'] # Blacklist approach</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="custom-form-field-validators" class="space-y-4">
+                            <h4 class="font-bold">Validator Pattern</h4>
+                            <div class="rounded-xl border overflow-hidden">
+                                <pre class="language-python"><code>def validate_proton(value):
+    if "@proton.me" not in value:
+        raise ValidationError("Only Proton Mail allowed")
+
+class MyForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['email'].validators.append(validate_proton)</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="clean" class="p-6 bg-slate-50 border rounded-2xl">
+                            <h4 class="font-bold mb-2">Cross-Field Validation (clean)</h4>
+                            <p class="text-xs text-slate-500 mb-4">Validate multiple fields together.</p>
+                            <pre class="language-python"><code>def clean(self):
+    cleaned_data = super().clean()
+    slug = cleaned_data.get('slug')
+    title = cleaned_data.get('title')
+    if slug != title.lower():
+        raise forms.ValidationError("Mismatch!")</code></pre>
+                        </div>
+
+                        <div id="clean_field_name" class="p-6 bg-slate-50 border rounded-2xl">
+                            <h4 class="font-bold mb-2">Single Field Validation (clean_X)</h4>
+                            <p class="text-xs text-slate-500 mb-4">Validate a specific field.</p>
+                            <pre class="language-python"><code>def clean_quantity(self):
+    quantity = self.cleaned_data['quantity']
+    if quantity > 100:
+        raise forms.ValidationError("Too high")
+    return quantity</code></pre>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Templates -->
+                <section id="template" x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">15</span> Templates
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                        <div id="template-inheritance-and-inclusion" class="space-y-4">
+                            <h4 class="font-bold">Structure</h4>
+                            <div class="rounded-xl border overflow-hidden">
+                                <div class="bg-slate-50 px-4 py-2 border-b text-xs font-mono font-bold">base.html</div>
+                                <pre class="language-markup"><code>&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;body&gt;
+    {% include 'header.html' %}
+    {% block content %}{% endblock %}
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+                                <div class="bg-slate-50 px-4 py-2 border-b text-xs font-mono font-bold">child.html</div>
+                                <pre class="language-markup"><code>{% extends "base.html" %}
+{% block content %}
+    &lt;h1&gt;Hello World&lt;/h1&gt;
+{% endblock %}</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="common-template-tags" class="space-y-4">
+                            <h4 class="font-bold">Common Tags & Helpers</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="p-4 border rounded-xl bg-white shadow-sm space-y-3">
+                                    <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Statics & URLs
+                                    </p>
+                                    <code class="block text-xs text-django">{% load static %}</code>
+                                    <code class="block text-xs text-django">{% url 'name' arg1 %}</code>
+                                </div>
+                                <div class="p-4 border rounded-xl bg-white shadow-sm space-y-3">
+                                    <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Logic &
+                                        Formatting</p>
+                                    <code class="block text-xs text-django">{% if ... %} {% else %}</code>
+                                    <code class="block text-xs text-django">{% now "Y" %}</code>
+                                </div>
+                                <div class="p-4 border rounded-xl bg-white shadow-sm space-y-3">
+                                    <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Context</p>
+                                    <code class="block text-xs text-django">{{ request.path }}</code>
+                                    <code class="block text-xs text-django">{% autoescape off %}</code>
+                                </div>
+                                <div class="p-4 border rounded-xl bg-white shadow-sm space-y-3">
+                                    <p class="text-xs font-bold uppercase tracking-widest text-slate-400">Comments</p>
+                                    <code class="block text-xs text-django">{# Single line #}</code>
+                                    <code class="block text-xs text-django">{% comment %} Block {% endcomment %}</code>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Email -->
+                <section id="sending-email"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">16</span> Sending Email
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div class="space-y-4">
+                            <h4 class="font-bold">Simple Send</h4>
+                            <div class="rounded-xl border overflow-hidden">
+                                <pre class="language-python"><code>from django.core.mail import send_mail
+
+send_mail(
+    "Subject", "Message body",
+    "from@example.com", ["to@example.com"],
+    fail_silently=False,
+)</code></pre>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <h4 class="font-bold">Production SMTP Configuration</h4>
+                            <div class="rounded-xl border overflow-hidden">
+                                <pre class="language-python"><code># settings.py
+EMAIL_BACKEND = 'django.core.mail.backends.smtp.EmailBackend'
+EMAIL_HOST = 'smtp.provider.com'
+EMAIL_PORT = 465
+EMAIL_USE_SSL = True
+EMAIL_HOST_USER = 'user'
+EMAIL_HOST_PASSWORD = 'password'</code></pre>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Performance -->
+                <section id="performance"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">17</span> Performance & Caching
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 xl:grid-cols-2 gap-8">
+                        <div id="django-debug-toolbar"
+                            class="p-6 bg-slate-50 border rounded-2xl flex flex-col justify-between">
+                            <div>
+                                <h4 class="font-bold text-lg mb-2">Django Debug Toolbar</h4>
+                                <p class="text-xs text-slate-500 mb-4 italic">Essential for identifying N+1 queries.</p>
+                            </div>
+                            <div class="rounded-xl border bg-white overflow-hidden">
+                                <pre class="language-bash"><code># Install
+pip install django-debug-toolbar
+
+# settings.py
+INSTALLED_APPS += ["debug_toolbar"]
+# urls.py
+path("__debug__/", include("debug_toolbar.urls"))</code></pre>
+                            </div>
+                        </div>
+
+                        <div id="select_related-and-prefetch_related"
+                            class="p-6 bg-green-50 border border-green-100 rounded-2xl">
+                            <h4 class="font-bold text-green-900 mb-2">Queryset Optimization (N+1 Fix)</h4>
+                            <div class="space-y-4">
+                                <div class="space-y-1">
+                                    <p class="text-[11px] font-bold text-green-700 uppercase">1. select_related (SQL
+                                        JOIN)</p>
+                                    <pre class="language-python"><code># One-to-One / Many-to-One
+Book.objects.select_related('author').all()</code></pre>
+                                </div>
+                                <div class="space-y-1">
+                                    <p class="text-[11px] font-bold text-green-700 uppercase">2. prefetch_related
+                                        (Python JOIN)</p>
+                                    <pre class="language-python"><code># Many-to-Many / One-to-Many
+Author.objects.prefetch_related('books').all()</code></pre>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="indexes" class="p-6 bg-white border rounded-2xl">
+                            <h4 class="font-bold mb-4">Database Indexes</h4>
+                            <p class="text-xs text-slate-500 mb-4 italic">Use on fields used in 10-25% of queries.</p>
+                            <pre class="language-python"><code>class Meta:
+    indexes = [models.Index(fields=["name"])]</code></pre>
+                        </div>
+
+                        <div id="caching" class="p-6 bg-django rounded-2xl text-white">
+                            <h4 class="font-bold mb-4 text-green-400">Caching Strategies</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                                <div class="space-y-2">
+                                    <p class="font-bold">1. Redis Backend</p>
+                                    <code class="block bg-white/10 p-2 rounded">"BACKEND": "...RedisCache"</code>
+                                </div>
+                                <div class="space-y-2">
+                                    <p class="font-bold">2. per-view Cache</p>
+                                    <code class="block bg-white/10 p-2 rounded">@cache_page(60 * 15)</code>
+                                </div>
+                                <div class="space-y-2">
+                                    <p class="font-bold">3. per-site Cache</p>
+                                    <p class="opacity-75 leading-tight">Order: UpdateCache -> Common -> FetchFromCache
+                                    </p>
+                                </div>
+                                <div class="space-y-2">
+                                    <p class="font-bold">4. Template Fragment</p>
+                                    <code class="block bg-white/10 p-2 rounded">{% cache 500 name %}</code>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Security -->
+                <section id="security" x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">18</span> Security
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div id="admin-hardening" class="space-y-4">
+                            <h4 class="font-bold"><i class="fa-solid fa-user-ninja mr-2"></i>Admin Hardening</h4>
+                            <p class="text-xs text-slate-500">Change default URL path.</p>
+                            <pre class="language-python"><code>path("secret_admin/", admin.site.urls),</code></pre>
+                        </div>
+                        <div id="csrf-protection" class="space-y-4">
+                            <h4 class="font-bold"><i class="fa-solid fa-mask mr-2"></i>CSRF Protection</h4>
+                            <p class="text-xs text-slate-500 italic">Always include in POST forms.</p>
+                            <code
+                                class="block p-4 border rounded-xl bg-slate-50 font-mono text-django">{% csrf_token %}</code>
+                        </div>
+                        <div id="enforcing-ssl-https" class="space-y-4 md:col-span-2">
+                            <h4 class="font-bold"><i class="fa-solid fa-shield-halved mr-2 text-django"></i>SSL & HTTPS
+                                Enforcement</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div
+                                    class="p-4 border rounded-xl bg-white shadow-sm text-xs font-mono font-bold text-django">
+                                    SECURE_SSL_REDIRECT = True</div>
+                                <div
+                                    class="p-4 border rounded-xl bg-white shadow-sm text-xs font-mono font-bold text-django">
+                                    SESSION_COOKIE_SECURE = True</div>
+                                <div
+                                    class="p-4 border rounded-xl bg-white shadow-sm text-xs font-mono font-bold text-django">
+                                    ALLOWED_HOSTS = ['...']</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Further Reading -->
+                <section id="further-eading"
+                    x-show="!search || $el.innerText.toLowerCase().includes(search.toLowerCase())">
+                    <div class="flex items-center justify-between border-b border-slate-100 pb-4 mb-8">
+                        <h2 class="text-3xl font-extrabold tracking-tight flex items-center gap-3">
+                            <span class="text-django opacity-20 text-4xl">19</span> Resources
+                        </h2>
+                        <a href="#top"
+                            class="text-xs font-bold text-slate-400 hover:text-django transition uppercase tracking-tighter">Top</a>
+                    </div>
+
+                    <div class="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-4">
+                        <a href="https://docs.djangoproject.com/" target="_blank"
+                            class="p-6 text-center border rounded-2xl hover:bg-green-50 hover:border-django group transition">
+                            <i class="fa-solid fa-book text-3xl mb-3 text-slate-300 group-hover:text-django"></i>
+                            <p class="text-xs font-black uppercase text-slate-500">Official Docs</p>
+                        </a>
+                        <a href="https://learndjango.com/" target="_blank"
+                            class="p-6 text-center border rounded-2xl hover:bg-green-50 hover:border-django group transition">
+                            <i
+                                class="fa-solid fa-graduation-cap text-3xl mb-3 text-slate-300 group-hover:text-django"></i>
+                            <p class="text-xs font-black uppercase text-slate-500">Learn Django</p>
+                        </a>
+                        <a href="https://adamj.eu/tech/" target="_blank"
+                            class="p-6 text-center border rounded-2xl hover:bg-green-50 hover:border-django group transition">
+                            <i class="fa-solid fa-microchip text-3xl mb-3 text-slate-300 group-hover:text-django"></i>
+                            <p class="text-xs font-black uppercase text-slate-500">Adam Johnson</p>
+                        </a>
+                        <a href="https://simpleisbetterthancomplex.com/" target="_blank"
+                            class="p-6 text-center border rounded-2xl hover:bg-green-50 hover:border-django group transition">
+                            <i class="fa-solid fa-feather text-3xl mb-3 text-slate-300 group-hover:text-django"></i>
+                            <p class="text-xs font-black uppercase text-slate-500">Simple Better</p>
+                        </a>
+                        <a href="https://github.com/HackSoftware/Django-Styleguide" target="_blank"
+                            class="p-6 text-center border rounded-2xl hover:bg-green-50 hover:border-django group transition">
+                            <i class="fa-solid fa-star text-3xl mb-3 text-slate-300 group-hover:text-django"></i>
+                            <p class="text-xs font-black uppercase text-slate-500">Styleguide</p>
+                        </a>
+                    </div>
+                </section>
+
+            </div>
+
+        </main>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/prism.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/prism/1.29.0/components/prism-markup.min.js"></script>
+
+    <script>
+        function copyCode(btn) {
+            const pre = btn.closest('.code-card, div').querySelector('code');
+            const text = pre.innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const icon = btn.querySelector('i');
+                icon.classList.remove('fa-copy');
+                icon.classList.add('fa-check', 'text-green-500');
+                setTimeout(() => {
+                    icon.classList.remove('fa-check', 'text-green-500');
+                    icon.classList.add('fa-copy');
+                }, 2000);
+            });
+        }
+
+        // Active Sidebar Link on Scroll
+        window.addEventListener('scroll', () => {
+            const sections = document.querySelectorAll('section');
+            const navLinks = document.querySelectorAll('.sidebar-link');
+
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop;
+                if (pageYOffset >= sectionTop - 100) {
+                    current = section.getAttribute('id');
+                }
+            });
+
+            navLinks.forEach(link => {
+                link.classList.remove('active-link');
+                if (link.getAttribute('href').substring(1) === current) {
+                    link.classList.add('active-link');
+                }
+            });
+        });
+    </script>
+</body>
+
+</html>
